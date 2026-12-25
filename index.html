@@ -59,6 +59,11 @@ input[type=date]{width:auto;min-height:40px;font-size:15px}
 .g span:nth-child(even){text-align:right;color:var(--tx)}
 .res{border-top:1px solid var(--bd);padding-top:10px;font-weight:500}
 .err{color:var(--err);font-size:13px}
+.bd{font-size:13px;color:var(--t2);margin:2px 0;line-height:1.5;font-variant-numeric:tabular-nums}
+.bd b{color:var(--tx);font-weight:500;margin-right:4px}
+.dts{display:flex;gap:10px}
+.dts label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--t2)}
+.dts input[type=date]{width:100%}
 details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
 details .c{margin-top:10px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg2);border-top:1px solid var(--bd);padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px))}
@@ -104,11 +109,13 @@ const tr=n=>n>0?{f:'chiara',t:'adri',a:n}:n<0?{f:'adri',t:'chiara',a:-n}:null;
 function debt(res,n){if(!n)return`<p class="l">Liquidación</p><div class="mu">Añade el primer gasto y aquí verás quién transfiere a quién.</div>`;
 const t=tr(res.net);if(!t)return`<p class="l">Liquidación</p><div class="h">Estáis a mano</div><div class="mu s">${n} gasto${n>1?'s':''} sin diferencia</div>`;
 return`<p class="l">Liquidación pendiente</p><div class="r">${av(t.f)}${av(t.t)}<span>${P[t.f].n} transfiere a ${P[t.t].n}</span></div><div class="big t">${fmt(t.a)}</div><div class="mu s">Un solo pago por ${res.list.length} categoría${res.list.length>1?'s':''} y ${n} gasto${n>1?'s':''}</div>`}
-function detail(res){return res.list.map(c=>{const k=cat(c.cat),b=c.paid.adri-c.took.adri;const r=b===0?'A mano':b>0?`Chiara debe ${fmt(b)} a Adri`:`Adri debe ${fmt(-b)} a Chiara`;
-return`<div class="c"><div class="r sp"><b><i class="dot" style="background:${k.color}"></i>${esc(k.name)}</b><span class="t">${fmt(c.total)}</span></div><div class="g t"><span>Adri pagó</span><span>${fmt(c.paid.adri)}</span><span>Chiara pagó</span><span>${fmt(c.paid.chiara)}</span><span>Asume Adri</span><span>${fmt(c.took.adri)}</span><span>Asume Chiara</span><span>${fmt(c.took.chiara)}</span></div><div class="res">${r}</div></div>`}).join('')+`<div class="c"><div class="g t" style="margin:0"><span>Gasto total</span><span>${fmt(res.tot.paid.adri+res.tot.paid.chiara)}</span><span>Adri pagó</span><span>${fmt(res.tot.paid.adri)}</span><span>Chiara pagó</span><span>${fmt(res.tot.paid.chiara)}</span></div></div>`}
+const fn=c=>(c/100).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+function bd(exp,id){return['adri','chiara'].map(k=>{const l=exp.filter(e=>e.cat===id&&e.payer===k);return l.length?`<div class="bd"><b>${P[k].n}</b> ${l.map(e=>(e.con?esc(e.con)+' ':'')+fn(e.cents)+(e.kind==='individual'?' (solo '+P[e.ben].n+')':'')).join(' + ')}</div>`:''}).join('')}
+function detail(res,exp){return res.list.map(c=>{const k=cat(c.cat),b=c.paid.adri-c.took.adri;const r=b===0?'A mano':b>0?`Chiara debe ${fmt(b)} a Adri`:`Adri debe ${fmt(-b)} a Chiara`;
+return`<div class="c"><div class="r sp"><b><i class="dot" style="background:${k.color}"></i>${esc(k.name)}</b><span class="t">${fmt(c.total)}</span></div><div class="g t"><span>Adri pagó</span><span>${fmt(c.paid.adri)}</span><span>Chiara pagó</span><span>${fmt(c.paid.chiara)}</span><span>Asume Adri</span><span>${fmt(c.took.adri)}</span><span>Asume Chiara</span><span>${fmt(c.took.chiara)}</span></div>${bd(exp||[],c.cat)}<div class="res">${r}</div></div>`}).join('')+`<div class="c"><div class="g t" style="margin:0"><span>Gasto total</span><span>${fmt(res.tot.paid.adri+res.tot.paid.chiara)}</span><span>Adri pagó</span><span>${fmt(res.tot.paid.adri)}</span><span>Chiara pagó</span><span>${fmt(res.tot.paid.chiara)}</span></div></div>`}
 const seg=(a,cur,items)=>`<div class="seg">${items.map(([v,n])=>`<button data-a="${a}" data-v="${v}" class="${cur===v?'on':''}">${n}</button>`).join('')}</div>`;
-function vCuenta(){const ex=S.cur.exp,res=settle(ex),f=S.form,last=S.closed[S.closed.length-1],ppl=[['adri','Adri'],['chiara','Chiara']];
-return`<div><div class="mu s">Gastos desde el último cierre hasta el</div><div class="h">${last?fd(last.date):'inicio'} hasta <input id="dt" type="date" value="${S.cur.date}" aria-label="Fecha de cierre"></div></div>
+function vCuenta(){const ex=S.cur.exp,res=settle(ex),f=S.form,last=S.closed[S.closed.length-1],from=S.cur.from!=null?S.cur.from:(last?last.date:''),ppl=[['adri','Adri'],['chiara','Chiara']];
+return`<div><div class="dts"><label>Desde<input id="df" type="date" value="${from}" aria-label="Fecha de inicio"></label><label>Hasta<input id="dt" type="date" value="${S.cur.date}" aria-label="Fecha de cierre"></label></div>${from&&from>S.cur.date?'<div class="err" role="alert" style="margin-top:6px">La fecha de inicio es posterior a la de cierre.</div>':''}</div>
 <div class="c el">${debt(res,ex.length)}</div>
 <div class="c f">${editing?'<div class="l" style="margin:0">Editando un gasto</div>':''}<div class="seg" role="group" aria-label="Quién pagó">${ppl.map(([k,n])=>`<button data-a="payer" data-v="${k}" class="${f.payer===k?'on':''}">${n} pagó</button>`).join('')}</div>
 <input id="amt" inputmode="decimal" autocomplete="off" placeholder="Importe, admite 57,4-7,3" value="${esc(amt)}" aria-label="Importe">
@@ -118,10 +125,10 @@ ${seg('kind',f.kind,[['shared','Compartido 50/50'],['individual','Individual']])
 ${f.kind==='individual'?seg('ben',f.ben,ppl.map(([k,n])=>[k,'Lo asume '+n])):''}
 ${err?`<div class="err" role="alert">${err}</div>`:''}<button class="b bp" data-a="add">${editing?'Guardar cambios':'Añadir gasto'}</button>${editing?'<button class="b" data-a="cancel">Cancelar edición</button>':''}</div>
 ${ex.length?`<div class="c" style="padding:4px 16px">${[...ex].reverse().map(e=>`<div class="m${editing===e.id?' ed':''}"><button class="rb" data-a="edit" data-v="${e.id}" aria-label="Editar gasto">${av(e.payer)}<span><span style="display:block">${esc(e.con||cat(e.cat).name)}</span><span class="mu s" style="display:block">${esc(cat(e.cat).name)}${e.kind==='individual'?', lo asume '+P[e.ben].n:''}</span></span></button><div class="r" style="gap:4px"><span class="t">${fmt(e.cents)}</span><button class="x" data-a="del" data-v="${e.id}" aria-label="Borrar gasto">${armed==='del'+e.id?'¿Borrar?':'✕'}</button></div></div>`).join('')}</div>
-<p class="l pad">Detalle por categoría</p>${detail(res)}
+<p class="l pad">Detalle por categoría</p>${detail(res,ex)}
 <button class="b w ${armed==='close'?'bp':''}" data-a="close">${armed==='close'?'Pulsa otra vez para cerrar':'Cerrar cuenta del '+fd(S.cur.date)}</button>`:''}`}
 function vHist(){if(!S.closed.length)return`<div class="h">Historial</div><div class="c mu">Aún no hay cuentas cerradas.</div>`;
-return`<div class="h">Historial</div>`+[...S.closed].reverse().map(c=>{const t=tr(c.res.net);return`<details><summary class="c r sp"><div><div>${c.from?fd(c.from)+' hasta ':'Hasta '}${fd(c.date)}</div><div class="mu s">${t?P[t.f].n+' transfirió a '+P[t.t].n:'A mano'}</div></div><b class="t">${t?fmt(t.a):''}</b></summary>${detail(c.res)}</details>`}).join('')}
+return`<div class="h">Historial</div>`+[...S.closed].reverse().map(c=>{const t=tr(c.res.net);return`<details><summary class="c r sp"><div><div>${c.from?fd(c.from)+' hasta ':'Hasta '}${fd(c.date)}</div><div class="mu s">${t?P[t.f].n+' transfirió a '+P[t.t].n:'A mano'}</div></div><b class="t">${t?fmt(t.a):''}</b></summary>${detail(c.res,c.exp)}</details>`}).join('')}
 function vAj(){const used=id=>S.cur.exp.some(e=>e.cat===id)||S.closed.some(c=>c.exp.some(e=>e.cat===id));
 return`<div class="h">Ajustes</div><div class="c" style="padding:4px 16px"><p class="l" style="margin:12px 0 0">Categorías</p>${S.cats.map(c=>`<div class="m"><span><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>${used(c.id)?'<span class="mu s">en uso</span>':`<button class="x" data-a="delcat" data-v="${c.id}" aria-label="Eliminar categoría">${armed==='cat'+c.id?'¿Eliminar?':'✕'}</button>`}</div>`).join('')}</div>
 <div class="c f"><input id="ncat" placeholder="Nueva categoría" value="${esc(ncat)}" aria-label="Nueva categoría"><button class="b" data-a="addcat">Añadir categoría</button></div>
@@ -136,7 +143,7 @@ else if(a==='edit'){const e=S.cur.exp.find(x=>x.id==v);if(e){editing=e.id;Object
 else if(a==='cancel'){editing=null;amt='';con=''}
 else if(a==='newc'){newc=!newc}
 else if(a==='del'){if(k!=='del'+v){armed='del'+v}else{S.cur.exp=S.cur.exp.filter(e=>e.id!=v);if(editing==v){editing=null;amt='';con=''}save()}}
-else if(a==='close'){if(k!=='close')armed='close';else{const last=S.closed[S.closed.length-1];S.closed.push({from:last?last.date:'',date:S.cur.date,exp:S.cur.exp,res:settle(S.cur.exp)});S.cur={date:today(),exp:[]};editing=null;tab='hist';save();scrollTo(0,0)}}
+else if(a==='close'){if(k!=='close')armed='close';else{const last=S.closed[S.closed.length-1];S.closed.push({from:S.cur.from!=null?S.cur.from:(last?last.date:''),date:S.cur.date,exp:S.cur.exp,res:settle(S.cur.exp)});S.cur={date:today(),exp:[]};editing=null;tab='hist';save();scrollTo(0,0)}}
 else if(a==='addcat'){const n=ncat.trim();if(n&&!S.cats.some(c=>c.name.toLowerCase()===n.toLowerCase())){const id='c'+Date.now();S.cats.push({id,name:n,color:COLORS[S.cats.length%6]});ncat='';if(tab==='cuenta'){f.cat=id;newc=false}save()}else err='Escribe un nombre nuevo.'}
 else if(a==='delcat'){if(k!=='cat'+v)armed='cat'+v;else{S.cats=S.cats.filter(c=>c.id!==v);if(f.cat===v)f.cat=S.cats[0]?S.cats[0].id:'';save()}}
 else if(a==='copy'){bk=JSON.stringify(S);render();const t=$('bk');t.select();try{navigator.clipboard.writeText(bk)}catch(e){try{document.execCommand('copy')}catch(x){}};return}
@@ -144,7 +151,7 @@ else if(a==='restore'){try{const o=JSON.parse(bk);if(!Array.isArray(o.cats)||!o.
 render();if(((a==='add'&&!err)||a==='edit')&&$('amt'))$('amt').focus()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='amt')amt=t.value;else if(t.id==='con')con=t.value;else if(t.id==='ncat')ncat=t.value;else if(t.id==='bk')bk=t.value});
-document.addEventListener('change',e=>{if(e.target.id==='dt'&&e.target.value){S.cur.date=e.target.value;save();render()}});
+document.addEventListener('change',e=>{if(e.target.id==='dt'&&e.target.value){S.cur.date=e.target.value;save();render()}else if(e.target.id==='df'){S.cur.from=e.target.value;save();render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'){if(e.target.id==='amt'||e.target.id==='con')act('add');else if(e.target.id==='ncat')act('addcat')}});
 render();
 </script>
